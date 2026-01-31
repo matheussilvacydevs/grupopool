@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { Container } from "./Container";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
@@ -12,13 +13,16 @@ export function Header() {
       {/* HEADER FIXO */}
       <header className="w-full sticky top-0 z-50 backdrop-blur bg-black/60 border-b border-white/5">
         <Container>
-          <div className="flex h-16 items-center justify-between">
+          <div className="flex h-20 items-center justify-between">
             {/* LOGO */}
-            <a
-              href="#home"
-              className="text-lg font-semibold tracking-wide hover:opacity-80 transition"
-            >
-              Grupo Pool
+            <a href="#home" className="flex items-center gap-3">
+              <Image
+                src="/logos/Pool-Logo.png"
+                alt="Grupo Pool"
+                width={140}
+                height={50}
+                className="object-contain"
+              />
             </a>
 
             {/* NAV DESKTOP */}
@@ -83,9 +87,15 @@ export function Header() {
               {/* HEADER DO DRAWER */}
               <div className="flex justify-between items-center mb-10">
                 <div className="flex items-center gap-4">
-                  {/* CÍRCULO / LOGO */}
-                  <div className="w-14 h-14 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold">
-                    GP
+                  {/* LOGO */}
+                  <div className="w-16 h-16 flex items-center justify-center">
+                    <Image
+                      src="/logos/Pool-Logo.png"
+                      alt="Grupo Pool"
+                      width={64}
+                      height={64}
+                      className="object-contain"
+                    />
                   </div>
 
                   <div>
