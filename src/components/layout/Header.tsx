@@ -9,7 +9,9 @@ import {
   useMotionValueEvent,
 } from "framer-motion";
 import { useState } from "react";
-// 1. MUDOU O IMPORT PARA O GLOBAL (O "Cérebro" geral)
+import { Settings } from "lucide-react"; // Ícone do painel
+
+// 1. IMPORTAÇÃO DO CONTEXTO GLOBAL (Onde está o login e o admin)
 import { useGlobal } from "@/context/GlobalContext";
 
 export function Header() {
@@ -18,7 +20,7 @@ export function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
 
   // 2. USANDO O CONTEXTO GLOBAL
-  const { openAdmin } = useGlobal();
+  const { openAdmin, isLoggedIn } = useGlobal();
   const [logoClicks, setLogoClicks] = useState(0);
 
   const { scrollY } = useScroll();
@@ -43,7 +45,7 @@ export function Header() {
     }
   });
 
-  // 3. FUNÇÃO DE CLIQUE SECRETO
+  // 3. FUNÇÃO DE CLIQUE SECRETO (10 Cliques na logo)
   const handleSecretClick = (e: React.MouseEvent) => {
     e.preventDefault();
     
@@ -52,7 +54,7 @@ export function Header() {
 
     // Se chegar a 10 cliques, abre o modal
     if (newCount >= 10) {
-      openAdmin();
+      openAdmin(); // Abre sem seção específica
       setLogoClicks(0); // Reseta a contagem
     }
   };
@@ -81,7 +83,7 @@ export function Header() {
       >
         <Container>
           <div className="flex h-24 items-center justify-between">
-            {/* LOGO - 4. ADICIONADO O GATILHO DE CLIQUE */}
+            {/* LOGO - GATILHO DE CLIQUE */}
             <div 
               onClick={handleSecretClick}
               className="relative z-50 flex items-center gap-3 cursor-pointer select-none active:scale-95 transition-transform"
@@ -112,6 +114,17 @@ export function Header() {
                   {item.name}
                 </a>
               ))}
+
+              {/* === BOTÃO PAINEL (DESKTOP) - SÓ APARECE SE LOGADO === */}
+              {isLoggedIn && (
+                <button
+                  onClick={() => openAdmin()}
+                  className="ml-4 flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-full font-bold text-xs transition-all shadow-lg shadow-red-900/20 animate-in fade-in zoom-in"
+                >
+                  <Settings size={14} />
+                  PAINEL
+                </button>
+              )}
             </nav>
 
             {/* BOTÃO MOBILE (Hambúrguer animado) */}
@@ -159,7 +172,7 @@ export function Header() {
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
               className="
                 fixed bottom-0 left-0 right-0
-                h-[60vh]
+                h-[65vh] 
                 bg-[#0a0a0a]
                 z-50
                 border-t border-white/10
@@ -177,7 +190,7 @@ export function Header() {
                 <div className="flex items-center gap-4 mb-8 pb-8 border-b border-white/5">
                    <div className="relative w-12 h-12">
                      <Image
-                        src="/logos/Pool-Logo.png" // Use um icone quadrado se tiver, ou a logo mesmo
+                        src="/logos/Pool-Logo.png"
                         alt="Pool Icon"
                         fill
                         className="object-contain"
@@ -190,7 +203,7 @@ export function Header() {
                 </div>
 
                 {/* Links */}
-                <nav className="flex flex-col gap-4 text-lg">
+                <nav className="flex flex-col gap-4 text-lg overflow-y-auto">
                   {[
                     { label: "Home", href: "#home" },
                     { label: "Empresas", href: "#companies" },
@@ -211,6 +224,23 @@ export function Header() {
                       {item.label}
                     </motion.a>
                   ))}
+
+                  {/* === BOTÃO PAINEL (MOBILE) - SÓ APARECE SE LOGADO === */}
+                  {isLoggedIn && (
+                    <motion.button
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.6 }}
+                      onClick={() => {
+                        setOpen(false); // Fecha o menu mobile
+                        openAdmin();    // Abre o modal admin
+                      }}
+                      className="mt-4 flex items-center gap-3 text-red-400 hover:text-red-300 font-bold bg-red-500/10 p-4 rounded-xl border border-red-500/20"
+                    >
+                      <Settings size={20} />
+                      PAINEL ADMINISTRATIVO
+                    </motion.button>
+                  )}
                 </nav>
 
                 {/* Footer do Drawer */}
