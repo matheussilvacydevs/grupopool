@@ -1,154 +1,80 @@
 "use client";
 
 import Image from "next/image";
-import { motion, AnimatePresence } from "framer-motion";
-import { useState } from "react";
+import { motion } from "framer-motion";
+import { Container } from "@/components/layout/Container";
+import { TrendingUp, Building2 } from "lucide-react"; 
+import { useGlobal } from "@/context/GlobalContext";
+import { AdminEditButton } from "@/components/ui/AdminEditButton";
+import { AdminDeleteButton } from "@/components/ui/AdminDeleteButton";
 
-const companies = [
-  {
-    name: "Pool Engenharia",
-    logo: "/logos/pool-engenharia.png",
-    desc: "Atua na manutenção de equipamentos industriais, caldeiras, turbinas e na implantação de redes elétricas de alta e baixa tensão e subestações.",
-  },
-  {
-    name: "Solar Energy da Amazônia",
-    logo: "/logos/solar-energy-amazon.png",
-    desc: "Produz e implanta sistemas de energia solar, promovendo sustentabilidade e redução do uso de combustíveis fósseis.",
-  },
-  {
-    name: "Pool Construções",
-    logo: "/logos/pool-construcoes.png",
-    desc: "Atua na engenharia civil, desde o projeto até a execução de obras de médio e grande porte.",
-  },
-  {
-    name: "Amazontrafos",
-    logo: "/logos/amazon-trafos.png",
-    desc: "Produz e restaura transformadores, atendendo o mercado de energia elétrica e demandas internas do grupo.",
-  },
-  {
-    name: "Pool Elétrica",
-    logo: "/logos/pool-eletrica.png",
-    desc: "Fornece materiais elétricos para Manaus, interior do Amazonas e toda a região Norte.",
-  },
-  {
-    name: "Tropical Escadas",
-    logo: "/logos/tropical-cabos.png",
-    desc: "Produz escadas de fibra de vidro leves, duráveis, anticorrosivas e não condutoras de eletricidade.",
-  },
+const DEFAULT_COMPANIES = [
+  { name: "Pool Engenharia", logo: "/logos/pool-engenharia.png", desc: "Manutenção de turbinas, caldeiras e implantação de redes de alta tensão." },
+  { name: "Solar Energy", logo: "/logos/solar-energy-amazon.png", desc: "Sistemas de energia solar sustentável para a região amazônica." },
+  { name: "Pool Construções", logo: "/logos/pool-construcoes.png", desc: "Engenharia civil, do projeto à execução de obras de grande porte." },
+  { name: "Amazontrafos", logo: "/logos/amazon-trafos.png", desc: "Produção e restauro de transformadores de alta performance." },
+  { name: "Pool Elétrica", logo: "/logos/pool-eletrica.png", desc: "Distribuição de materiais elétricos para toda a região Norte." },
+  { name: "Tropical Escadas", logo: "/logos/tropical-cabos.png", desc: "Escadas de fibra de vidro: leves, duráveis e não condutoras." },
 ];
 
 export default function Companies() {
-  const [active, setActive] = useState<number | null>(null);
+  const { items } = useGlobal();
+  
+  // Lógica: Se tem itens no banco, usa eles. Se não, usa o Default.
+  const dbCompanies = items ? items.filter(i => i.section === "companies") : [];
+  const displayCompanies = dbCompanies.length > 0 ? dbCompanies : DEFAULT_COMPANIES.map((c, i) => ({
+    id: `static-${i}`, title: c.name, src: c.logo, description: c.desc, isStatic: true
+  }));
 
   return (
-    <section
-      id="companies"
-      className="bg-black py-28 px-6 border-t border-white/5"
-    >
-      <div className="max-w-7xl mx-auto">
-        {/* TÍTULO */}
-        <div className="text-center mb-20">
-          <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
-            Empresas do Grupo Pool
-          </h2>
-          <p className="text-neutral-400 max-w-3xl mx-auto">
-            Um ecossistema empresarial atuando em engenharia, energia,
-            infraestrutura e indústria na região amazônica.
-          </p>
-        </div>
+    <section id="companies" className="relative w-full max-w-[100vw] bg-neutral-950 py-24 border-t border-white/5 overflow-hidden">
+      <div className="absolute top-1/2 left-1/2 w-[600px] h-[600px] bg-emerald-600/5 rounded-full blur-[120px] -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
 
-        {/* GRID */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-10">
-          {companies.map((company, i) => (
-            <div
-              key={i}
-              className="relative cursor-pointer lg:cursor-default"
-              onMouseEnter={() => {
-                if (window.innerWidth >= 1024) setActive(i);
-              }}
-              onMouseLeave={() => {
-                if (window.innerWidth >= 1024) setActive(null);
-              }}
-              onClick={() => {
-                if (window.innerWidth < 1024)
-                  setActive(active === i ? null : i);
-              }}
+      <Container>
+        <motion.div 
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-16 relative z-10 flex flex-col items-center"
+        >
+          <div className="mb-4"><AdminEditButton section="companies" /></div>
+          <span className="text-sm font-bold uppercase tracking-widest text-emerald-500/80 mb-2 block">Ecossistema</span>
+          <h2 className="text-3xl md:text-5xl font-bold text-white mb-6">Empresas do Grupo Pool</h2>
+          <p className="text-neutral-400 max-w-2xl mx-auto text-lg">Soluções integradas em engenharia, energia e infraestrutura.</p>
+        </motion.div>
+
+        <motion.div
+           initial={{ opacity: 0, y: 40 }}
+           whileInView={{ opacity: 1, y: 0 }}
+           viewport={{ once: true }}
+           transition={{ duration: 0.6, delay: 0.2 }}
+           className="relative z-10 flex overflow-x-auto gap-4 pb-8 snap-x snap-mandatory w-full max-w-full lg:grid lg:grid-cols-3 lg:gap-6 lg:overflow-visible lg:pb-0 scrollbar-hide -mx-6 px-6 lg:mx-0 lg:px-0"
+        >
+          {displayCompanies.map((company: any) => (
+            <motion.div
+              key={company.id}
+              whileHover={{ y: -5 }}
+              className="group snap-center shrink-0 w-[280px] lg:w-auto bg-white/[0.02] border border-white/5 hover:border-emerald-500/30 hover:bg-white/[0.04] rounded-2xl p-6 flex flex-col items-center text-center transition-all duration-300 relative"
             >
-              {/* CARD */}
-              <motion.div
-                whileHover={{ scale: 1.08 }}
-                transition={{ duration: 0.25 }}
-                className="
-                  flex items-center justify-center
-                  rounded-xl
-                  border border-neutral-800
-                  bg-neutral-950
-                  p-6
-                  hover:border-blue-500
-                  hover:shadow-xl hover:shadow-blue-500/10
-                  transition
-                  h-40  /* altura fixa para todos os cards */
-                "
-              >
-                <div className="w-full h-full flex items-center justify-center">
-                  <Image
-                    src={company.logo}
-                    alt={company.name}
-                    width={160}
-                    height={80}
-                    className="object-contain max-h-full"
-                  />
-                </div>
-              </motion.div>
+              {!company.isStatic && <AdminDeleteButton section="companies" id={company.id} className="top-2 right-2" />}
 
-              {/* DESCRIÇÃO */}
-              <AnimatePresence>
-                {active === i && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 20 }}
-                    transition={{ duration: 0.25 }}
-                    className="
-                      fixed inset-0 z-40
-                      flex items-center justify-center
-                      px-6
-                      lg:absolute lg:inset-auto
-                      lg:left-1/2 lg:-translate-x-1/2
-                      lg:top-full lg:mt-5
-                    "
-                    onClick={() => setActive(null)}
-                  >
-                    {/* BACKDROP MOBILE */}
-                    <div className="absolute inset-0 bg-black/70 backdrop-blur-sm lg:hidden" />
-
-                    {/* BOX */}
-                    <div
-                      className="
-                        relative
-                        w-full max-w-sm
-                        lg:w-80
-                        rounded-2xl
-                        border border-neutral-800
-                        bg-neutral-950
-                        p-6
-                        text-sm text-neutral-300
-                        shadow-2xl
-                      "
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <strong className="block text-white mb-3 text-base">
-                        {company.name}
-                      </strong>
-                      <p className="leading-relaxed">{company.desc}</p>
-                    </div>
-                  </motion.div>
+              <div className="h-24 w-full flex items-center justify-center mb-6 p-2 relative">
+                <div className="absolute inset-0 bg-emerald-500/20 blur-2xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                {company.src ? (
+                  <Image src={company.src} alt={company.title} width={180} height={80} className="object-contain max-h-full relative z-10 opacity-80 group-hover:opacity-100 transition-opacity grayscale group-hover:grayscale-0 duration-300" />
+                ) : (
+                  <Building2 size={40} className="text-neutral-600" />
                 )}
-              </AnimatePresence>
-            </div>
+              </div>
+              <h3 className="text-white font-bold text-lg mb-3 group-hover:text-emerald-400 transition-colors">{company.title}</h3>
+              <p className="text-sm text-neutral-400 leading-relaxed">{company.description}</p>
+            </motion.div>
           ))}
-        </div>
-      </div>
+        </motion.div>
+
+        <div className="lg:hidden flex justify-center mt-[-10px] opacity-40 animate-pulse"><TrendingUp className="w-5 h-5 text-neutral-500 rotate-90" /></div>
+      </Container>
     </section>
   );
 }

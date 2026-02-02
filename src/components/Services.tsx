@@ -1,81 +1,46 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
-import { useState } from "react";
+import { motion } from "framer-motion";
 import { Container } from "@/components/layout/Container";
+import { Code2, Cloud, ShieldCheck, ArrowRight, Zap, Settings, Truck, PenTool } from "lucide-react"; 
+import { useGlobal } from "@/context/GlobalContext";
+import { AdminEditButton } from "@/components/ui/AdminEditButton";
+import { AdminDeleteButton } from "@/components/ui/AdminDeleteButton";
 
-const services = [
-  {
-    title: "Engenharia de Software",
-    description:
-      "Sistemas robustos, escaláveis e seguros, desenvolvidos sob medida para o seu negócio.",
-  },
-  {
-    title: "Infraestrutura & Cloud",
-    description:
-      "Servidores, automação, alta disponibilidade e arquitetura em nuvem.",
-  },
-  {
-    title: "Segurança Digital",
-    description:
-      "Proteção de dados, hardening, auditorias e soluções de segurança avançadas.",
-  },
-];
+const ICON_MAP: any = { Code2, Cloud, ShieldCheck, Zap, Settings, Truck, PenTool };
 
 export function Services() {
-  const [active, setActive] = useState<number | null>(null);
+  const { items } = useGlobal();
+  const services = items ? items.filter((item) => item.section === "services") : [];
 
   return (
-    <section id="services" className="py-32 bg-black">
+    <section id="services" className="relative w-full max-w-[100vw] py-24 md:py-32 bg-neutral-950 border-t border-white/5 overflow-hidden">
+      <div className="absolute top-0 left-1/2 w-[600px] h-[600px] bg-blue-600/5 rounded-full blur-[120px] -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
       <Container>
-        <motion.h2
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-4xl font-bold mb-16"
-        >
-          Serviços
-        </motion.h2>
+        <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }} className="mb-16 md:mb-24 text-center relative z-10 flex flex-col items-center">
+          <div className="mb-4"><AdminEditButton section="services" /></div>
+          <span className="text-sm font-bold uppercase tracking-widest text-blue-500/80 mb-3 block">Nossa Expertise</span>
+          <h2 className="text-3xl md:text-5xl font-bold text-white mb-6">Soluções Digitais de <br className="hidden md:block" /><span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">Alta Performance</span></h2>
+        </motion.div>
 
-        <div className="grid gap-6 md:grid-cols-3">
-          {services.map((service, index) => {
-            const isOpen = active === index;
-
+        <motion.div initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6, delay: 0.2 }} className="relative z-10 flex overflow-x-auto gap-4 pb-8 snap-x snap-mandatory w-full max-w-full md:grid md:grid-cols-3 md:gap-8 md:overflow-visible md:pb-0 scrollbar-hide -mx-6 px-6 md:mx-0 md:px-0">
+          {services.length > 0 ? services.map((service) => {
+            const IconComponent = ICON_MAP[service.iconName || "Settings"] || Settings;
             return (
-              <motion.div
-                key={index}
-                layout
-                onClick={() =>
-                  setActive(isOpen ? null : index)
-                }
-                whileHover={{ scale: 1.05 }}
-                className="cursor-pointer rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur transition"
-              >
-                <motion.h3
-                  layout
-                  className="text-xl font-semibold"
-                >
-                  {service.title}
-                </motion.h3>
-
-                <AnimatePresence>
-                  {isOpen && (
-                    <motion.p
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.4 }}
-                      className="mt-4 text-muted text-sm leading-relaxed"
-                    >
-                      {service.description}
-                    </motion.p>
-                  )}
-                </AnimatePresence>
+              <motion.div key={service.id} whileHover={{ y: -8 }} className="group relative snap-center shrink-0 w-[300px] md:w-auto rounded-2xl border border-white/5 bg-white/[0.02] p-8 hover:border-blue-500/30 hover:bg-white/[0.04] hover:shadow-2xl hover:shadow-blue-900/10 transition-all duration-300 flex flex-col">
+                <AdminDeleteButton section="services" id={service.id} className="top-4 right-4" />
+                <div className="w-14 h-14 rounded-xl bg-blue-500/10 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
+                  <IconComponent className="w-7 h-7 text-blue-500" />
+                </div>
+                <h3 className="text-xl font-bold text-white mb-4 group-hover:text-blue-400 transition-colors">{service.title}</h3>
+                <p className="text-neutral-400 leading-relaxed text-sm mb-8 flex-grow">{service.description}</p>
+                <div className="flex items-center gap-2 text-sm font-medium text-white/40 group-hover:text-white transition-colors mt-auto">Saiba mais <ArrowRight size={16} /></div>
               </motion.div>
             );
-          })}
-        </div>
+          }) : (
+            <div className="col-span-3 text-center py-10 border border-dashed border-white/10 rounded-xl"><p className="text-neutral-500">Nenhum serviço cadastrado.</p></div>
+          )}
+        </motion.div>
       </Container>
     </section>
   );

@@ -1,96 +1,45 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { Container } from "@/components/layout/Container";
+import { Server, Wifi, Cpu, Shield, CheckCircle2, Database, Globe, Lock, Activity, Settings } from "lucide-react"; 
+import { useGlobal } from "@/context/GlobalContext";
+import { AdminEditButton } from "@/components/ui/AdminEditButton";
+import { AdminDeleteButton } from "@/components/ui/AdminDeleteButton";
+
+const ICON_MAP: any = { Server, Wifi, Cpu, Shield, Database, Globe, Lock, Activity, Settings };
+const STYLE_CYCLE = [ { color: "text-cyan-500", bg: "bg-cyan-500/10" }, { color: "text-emerald-500", bg: "bg-emerald-500/10" }, { color: "text-orange-500", bg: "bg-orange-500/10" }, { color: "text-purple-500", bg: "bg-purple-500/10" } ];
 
 export default function TechnicalPortfolio() {
-  const items = [
-    {
-      title: "Infraestrutura",
-      desc: "Ambientes projetados para operação contínua e escalável.",
-      topics: [
-        "Servidores físicos e virtualizados",
-        "Storage, backup e redundância",
-        "Ambientes on-premise e híbridos",
-      ],
-    },
-    {
-      title: "Conectividade & Redes",
-      desc: "Comunicação estável entre sistemas e unidades.",
-      topics: [
-        "Redes corporativas e VLANs",
-        "VPNs e links dedicados",
-        "Monitoramento e HA",
-      ],
-    },
-    {
-      title: "Sistemas & Automação",
-      desc: "Integração e automação de processos críticos.",
-      topics: [
-        "Sistemas internos e web",
-        "Automação operacional",
-        "APIs e integrações",
-      ],
-    },
-    {
-      title: "Segurança & Continuidade",
-      desc: "Proteção de dados e resiliência operacional.",
-      topics: [
-        "Firewalls e controle de acesso",
-        "Backup e contingência",
-        "Hardening e boas práticas",
-      ],
-    },
-  ];
+  const { items } = useGlobal();
+  const technicalItems = items ? items.filter((item) => item.section === "technical") : [];
 
   return (
-    <section
-      id="portfolio"
-      className="py-28 px-6 bg-neutral-950 border-t border-white/5"
-    >
-      <div className="max-w-7xl mx-auto">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="mb-20 text-center"
-        >
-          <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
-            Atuação técnica em camadas críticas
-          </h2>
-          <p className="text-neutral-400 max-w-3xl mx-auto">
-            Projetos estruturados com foco em confiabilidade, segurança e
-            operação contínua.
-          </p>
+    <section id="portfolio" className="relative w-full max-w-[100vw] py-24 md:py-32 bg-neutral-950 border-t border-white/5 overflow-hidden">
+      <div className="absolute top-1/2 right-0 w-[500px] h-[500px] bg-purple-600/5 rounded-full blur-[120px] translate-x-1/3 -translate-y-1/2 pointer-events-none" />
+      <Container>
+        <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }} className="mb-16 text-center relative z-10 flex flex-col items-center">
+          <div className="mb-4"><AdminEditButton section="technical" /></div>
+          <span className="text-sm font-bold uppercase tracking-widest text-purple-500/80 mb-3 block">Capacidade Operacional</span>
+          <h2 className="text-3xl md:text-5xl font-bold text-white mb-6">Atuação técnica em <br className="hidden md:block" /><span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-cyan-400">Camadas Críticas</span></h2>
         </motion.div>
 
-        <div className="grid md:grid-cols-2 gap-10">
-          {items.map((item, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              whileHover={{ scale: 1.03 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: i * 0.1 }}
-              className="border border-neutral-800 rounded-2xl p-8
-                         hover:border-blue-500
-                         hover:shadow-xl hover:shadow-blue-500/10
-                         transition"
-            >
-              <h3 className="text-xl font-semibold text-white mb-2">
-                {item.title}
-              </h3>
-              <p className="text-neutral-400 mb-6">{item.desc}</p>
-              <ul className="space-y-2 text-neutral-300 text-sm">
-                {item.topics.map((t, idx) => (
-                  <li key={idx}>• {t}</li>
-                ))}
-              </ul>
-            </motion.div>
-          ))}
-        </div>
-      </div>
+        <motion.div initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6, delay: 0.2 }} className="relative z-10 flex overflow-x-auto gap-4 pb-8 snap-x snap-mandatory w-full max-w-full lg:grid lg:grid-cols-2 lg:gap-8 lg:overflow-visible lg:pb-0 scrollbar-hide -mx-6 px-6 lg:mx-0 lg:px-0">
+          {technicalItems.length > 0 ? technicalItems.map((item, i) => {
+              const IconComponent = ICON_MAP[item.iconName || "Server"] || Server;
+              const style = STYLE_CYCLE[i % STYLE_CYCLE.length];
+              const topicsList = item.category ? item.category.split(',').map(t => t.trim()) : ["Sem tópicos"];
+              return (
+                <motion.div key={item.id} whileHover={{ y: -5 }} className="group relative snap-center shrink-0 w-[300px] md:w-auto border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/10 hover:shadow-2xl hover:shadow-purple-900/10 rounded-2xl p-8 transition-all duration-300">
+                  <AdminDeleteButton section="technical" id={item.id} className="top-4 right-4" />
+                  <div className="flex items-center gap-4 mb-6"><div className={`p-3 rounded-xl ${style.bg} ${style.color}`}><IconComponent size={28} /></div><h3 className="text-xl font-bold text-white">{item.title}</h3></div>
+                  <p className="text-neutral-400 mb-8 leading-relaxed min-h-[3rem]">{item.description}</p>
+                  <ul className="space-y-4">{topicsList.map((t, idx) => (<li key={idx} className="flex items-start gap-3 text-sm text-neutral-300"><CheckCircle2 size={18} className={`shrink-0 mt-0.5 ${style.color.replace('text-', 'text-opacity-80 text-')}`} /><span>{t}</span></li>))}</ul>
+                </motion.div>
+              );
+            }) : <div className="col-span-2 text-center text-neutral-500">Portfólio técnico vazio.</div>}
+        </motion.div>
+      </Container>
     </section>
   );
 }
