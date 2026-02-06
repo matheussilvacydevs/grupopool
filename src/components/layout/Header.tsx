@@ -2,103 +2,102 @@
 
 import Image from "next/image";
 import { Container } from "./Container";
-import {
-  motion,
-  AnimatePresence,
-  useScroll,
-  useMotionValueEvent,
-} from "framer-motion";
-import { useState } from "react";
-import { Settings } from "lucide-react"; // Ícone do painel
+import { motion, AnimatePresence, useScroll, useMotionValueEvent } from "framer-motion";
+import { useState, useEffect } from "react";
+import { Settings, Sun, Moon } from "lucide-react"; 
 
-// 1. IMPORTAÇÃO DO CONTEXTO GLOBAL (Onde está o login e o admin)
 import { useGlobal } from "@/context/GlobalContext";
 
 export function Header() {
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  
+  // O SITE COMEÇA NO MODO ESCURO
+  const [isDarkMode, setIsDarkMode] = useState(true); 
 
-  // 2. USANDO O CONTEXTO GLOBAL
   const { openAdmin, isLoggedIn } = useGlobal();
   const [logoClicks, setLogoClicks] = useState(0);
 
   const { scrollY } = useScroll();
 
-  // Lógica para esconder/mostrar ao rolar
-  useMotionValueEvent(scrollY, "change", (latest) => {
-    const previous = scrollY.getPrevious() ?? 0;
-
-    // Detecta se saiu do topo para adicionar background mais forte
-    if (latest > 50) {
-      setIsScrolled(true);
-    } else {
-      setIsScrolled(false);
+  // --- LÓGICA DO TEMA CLARO/ESCURO ---
+  useEffect(() => {
+    document.documentElement.classList.add("dark");
+    const savedMode = localStorage.getItem("site-theme-mode");
+    if (savedMode === "light") {
+      setIsDarkMode(false);
+      document.documentElement.classList.remove("dark");
     }
+  }, []);
 
-    // Se estiver descendo E já passou de 150px, esconde.
-    // Se estiver subindo, mostra.
-    if (latest > previous && latest > 150) {
-      setHidden(true);
-    } else {
-      setHidden(false);
-    }
-  });
-
-  // 3. FUNÇÃO DE CLIQUE SECRETO (10 Cliques na logo)
-  const handleSecretClick = (e: React.MouseEvent) => {
-    e.preventDefault();
+  const toggleTheme = () => {
+    const newMode = !isDarkMode;
+    setIsDarkMode(newMode);
     
-    const newCount = logoClicks + 1;
-    setLogoClicks(newCount);
-
-    // Se chegar a 10 cliques, abre o modal
-    if (newCount >= 10) {
-      openAdmin(); // Abre sem seção específica
-      setLogoClicks(0); // Reseta a contagem
+    if (newMode) {
+      document.documentElement.classList.add("dark");
+      localStorage.setItem("site-theme-mode", "dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+      localStorage.setItem("site-theme-mode", "light");
     }
   };
 
+  // --- LÓGICA DE SCROLL ---
+  useMotionValueEvent(scrollY, "change", (latest) => {
+    const previous = scrollY.getPrevious() ?? 0;
+    if (latest > 50) setIsScrolled(true); else setIsScrolled(false);
+    if (latest > previous && latest > 150) setHidden(true); else setHidden(false);
+  });
+
+  // --- CLIQUE SECRETO ---
+  const handleSecretClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const newCount = logoClicks + 1;
+    setLogoClicks(newCount);
+    if (newCount >= 10) {
+      openAdmin();
+      setLogoClicks(0);
+    }
+  };
+
+  // Definição de estilos dinâmicos para limpar o JSX
+  const headerStyles = isScrolled
+    ? isDarkMode
+      ? "bg-black/80 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.8)] border-white/5"
+      : "bg-white/90 shadow-sm border-gray-200" // Modo claro mais sólido e limpo
+    : "bg-transparent shadow-none border-transparent";
+
+  const navContainerStyles = isDarkMode
+    ? "bg-white/5 border-white/5 text-gray-300"
+    : "bg-gray-100/50 border-gray-200 text-gray-600"; // Nav levemente cinza no modo claro
+
   return (
     <>
-      {/* HEADER ANIMADO */}
       <motion.header
-        // Variantes de animação (Show/Hide)
-        variants={{
-          visible: { y: 0 },
-          hidden: { y: "-100%" },
-        }}
-        animate={hidden && !open ? "hidden" : "visible"} // Não esconde se o menu mobile estiver aberto
+        variants={{ visible: { y: 0 }, hidden: { y: "-100%" } }}
+        animate={hidden && !open ? "hidden" : "visible"}
         transition={{ duration: 0.35, ease: "easeInOut" }}
-        className={`
-          fixed top-0 left-0 right-0 z-50 
-          transition-all duration-300
-          ${
-            isScrolled
-              ? "bg-black/80 backdrop-blur-xl border-white/10 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.8)]"
-              : "bg-transparent border-transparent shadow-none"
-          }
-          border-b rounded-b-3xl 
-        `}
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 backdrop-blur-xl border-b rounded-b-3xl ${headerStyles}`}
       >
         <Container>
           <div className="flex h-24 items-center justify-between">
-            {/* LOGO - GATILHO DE CLIQUE */}
-            <div 
-              onClick={handleSecretClick}
-              className="relative z-50 flex items-center gap-3 cursor-pointer select-none active:scale-95 transition-transform"
-            >
-              <Image
-                src="/logos/Pool-Logo.png"
-                alt="Grupo Pool"
-                width={140}
-                height={50}
-                className="object-contain"
+            {/* --- LOGO DINÂMICA --- */}
+            <div onClick={handleSecretClick} className="relative z-50 flex items-center gap-3 cursor-pointer select-none active:scale-95 transition-transform">
+              <Image 
+                src="/logos/Pool-Logo.png" 
+                alt="Grupo Pool" 
+                width={140} 
+                height={50} 
+                // Invert no modo Light para logos brancas virarem pretas
+                className={`object-contain transition-all duration-300 ${!isDarkMode ? "invert brightness-0" : ""}`} 
+                style={{ filter: isDarkMode ? "var(--site-logo-filter)" : "none" }}
               />
             </div>
 
-            {/* NAV DESKTOP (Com efeito de Hover melhorado) */}
-            <nav className="hidden md:flex items-center gap-1 bg-white/5 px-6 py-2 rounded-full border border-white/5 backdrop-blur-sm">
+            {/* NAV DESKTOP */}
+            <nav className={`hidden md:flex items-center gap-1 px-6 py-2 rounded-full border backdrop-blur-sm transition-colors duration-300 ${navContainerStyles}`}>
               {[
                 { name: "Home", href: "#home" },
                 { name: "Empresas", href: "#companies" },
@@ -106,148 +105,130 @@ export function Header() {
                 { name: "Galeria", href: "#gallery" },
                 { name: "Contato", href: "#contact" },
               ].map((item) => (
-                <a
-                  key={item.name}
-                  href={item.href}
-                  className="px-4 py-2 text-sm text-gray-300 hover:text-white hover:bg-white/10 rounded-full transition-all duration-300 font-medium"
+                <a 
+                  key={item.name} 
+                  href={item.href} 
+                  // Uso de hover:text-[var(--site-primary)] para puxar a cor definida
+                  className={`px-4 py-2 text-sm font-medium transition-all duration-300 rounded-full hover:bg-black/5 dark:hover:bg-white/10 hover:text-[var(--site-primary)]`}
                 >
                   {item.name}
                 </a>
               ))}
 
-              {/* === BOTÃO PAINEL (DESKTOP) - SÓ APARECE SE LOGADO === */}
-              {isLoggedIn && (
-                <button
-                  onClick={() => openAdmin()}
-                  className="ml-4 flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-full font-bold text-xs transition-all shadow-lg shadow-red-900/20 animate-in fade-in zoom-in"
+              {/* --- BOTÃO SOL E LUA ANIMADO --- */}
+              <button 
+                onClick={toggleTheme} 
+                className={`ml-4 w-16 h-8 rounded-full p-1 relative flex items-center shadow-inner transition-colors duration-500 ${isDarkMode ? "bg-neutral-800" : "bg-sky-100 ring-1 ring-sky-200"}`}
+                aria-label="Alternar Tema"
+              >
+                <span className="absolute left-2.5 text-yellow-500 opacity-80"><Sun size={14} /></span>
+                <span className="absolute right-2.5 text-[var(--site-primary)] opacity-80"><Moon size={14} /></span>
+                <motion.div 
+                  initial={false}
+                  animate={{ x: isDarkMode ? 32 : 0 }} 
+                  className="w-6 h-6 bg-white rounded-full shadow-md z-10 flex items-center justify-center"
                 >
-                  <Settings size={14} />
-                  PAINEL
+                  {isDarkMode ? <Moon size={14} className="text-neutral-800" /> : <Sun size={14} className="text-yellow-500" />}
+                </motion.div>
+              </button>
+
+              {/* BOTÃO PAINEL (ADMIN) */}
+              {isLoggedIn && (
+                <button onClick={() => openAdmin()} className="ml-4 flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-full font-bold text-xs transition-all shadow-lg animate-in fade-in zoom-in">
+                  <Settings size={14} /> PAINEL
                 </button>
               )}
             </nav>
 
-            {/* BOTÃO MOBILE (Hambúrguer animado) */}
-            <button
-              onClick={() => setOpen(!open)}
-              className="md:hidden relative z-50 p-2 text-white"
-            >
-              <div className="flex flex-col gap-1.5">
-                <motion.span
-                  animate={open ? { rotate: 45, y: 8 } : { rotate: 0, y: 0 }}
-                  className="w-8 h-0.5 bg-white block transition-transform"
-                />
-                <motion.span
-                  animate={open ? { opacity: 0 } : { opacity: 1 }}
-                  className="w-8 h-0.5 bg-white block transition-opacity"
-                />
-                <motion.span
-                  animate={open ? { rotate: -45, y: -8 } : { rotate: 0, y: 0 }}
-                  className="w-8 h-0.5 bg-white block transition-transform"
-                />
-              </div>
-            </button>
+            {/* BOTÃO MOBILE */}
+            <div className="flex items-center gap-4 md:hidden">
+              <button onClick={toggleTheme} className="p-2 transition-colors">
+                {isDarkMode ? <Sun size={20} className="text-yellow-500" /> : <Moon size={20} className="text-[var(--site-primary)]" />}
+              </button>
+              <button onClick={() => setOpen(!open)} className="relative z-50 p-2">
+                <div className="flex flex-col gap-1.5">
+                  <motion.span animate={open ? { rotate: 45, y: 8 } : { rotate: 0, y: 0 }} className={`w-8 h-0.5 block transition-transform ${isDarkMode ? "bg-white" : "bg-black"}`} />
+                  <motion.span animate={open ? { opacity: 0 } : { opacity: 1 }} className={`w-8 h-0.5 block transition-opacity ${isDarkMode ? "bg-white" : "bg-black"}`} />
+                  <motion.span animate={open ? { rotate: -45, y: -8 } : { rotate: 0, y: 0 }} className={`w-8 h-0.5 block transition-transform ${isDarkMode ? "bg-white" : "bg-black"}`} />
+                </div>
+              </button>
+            </div>
           </div>
         </Container>
       </motion.header>
 
-      {/* MENU MOBILE (Drawer) */}
+      {/* --- MENU MOBILE DRAWER --- */}
       <AnimatePresence>
         {open && (
           <>
-            {/* OVERLAY */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setOpen(false)}
-              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-40"
+            <motion.div 
+              initial={{ opacity: 0 }} 
+              animate={{ opacity: 1 }} 
+              exit={{ opacity: 0 }} 
+              onClick={() => setOpen(false)} 
+              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40" 
             />
-
-            {/* DRAWER */}
-            <motion.aside
-              initial={{ y: "100%" }}
-              animate={{ y: "0%" }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="
-                fixed bottom-0 left-0 right-0
-                h-[65vh] 
-                bg-[#0a0a0a]
-                z-50
-                border-t border-white/10
-                rounded-t-[2.5rem]
-                p-8
-                shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.8)]
-              "
+            
+            <motion.aside 
+              initial={{ y: "100%" }} 
+              animate={{ y: "0%" }} 
+              exit={{ y: "100%" }} 
+              transition={{ type: "spring", damping: 25, stiffness: 200 }} 
+              className={`fixed bottom-0 left-0 right-0 h-[65vh] z-50 border-t rounded-t-[2.5rem] p-8 shadow-2xl ${
+                isDarkMode 
+                  ? "bg-[#0a0a0a] border-white/10 text-white" 
+                  : "bg-white border-gray-200 text-gray-900"
+              }`}
             >
               <div className="flex flex-col h-full">
-                {/* Header do Drawer */}
+                
+                {/* Puxador do Drawer */}
                 <div className="flex items-center justify-center mb-8">
-                  <div className="w-12 h-1 bg-neutral-800 rounded-full" />
+                  <div className={`w-12 h-1 rounded-full ${isDarkMode ? "bg-neutral-800" : "bg-gray-300"}`} />
                 </div>
-
-                <div className="flex items-center gap-4 mb-8 pb-8 border-b border-white/5">
+                
+                {/* Cabeçalho do Menu Mobile */}
+                <div className={`flex items-center gap-4 mb-8 pb-8 border-b ${isDarkMode ? "border-white/5" : "border-gray-100"}`}>
                    <div className="relative w-12 h-12">
-                     <Image
-                        src="/logos/Pool-Logo.png"
-                        alt="Pool Icon"
-                        fill
-                        className="object-contain"
+                     <Image 
+                       src="/logos/Pool-Logo.png" 
+                       alt="Pool" 
+                       fill 
+                       className={`object-contain ${!isDarkMode ? "invert brightness-0" : ""}`} 
                      />
                    </div>
                    <div>
-                      <h3 className="text-white font-bold text-lg">Menu</h3>
-                      <p className="text-neutral-500 text-xs">Navegação Rápida</p>
+                      <h3 className="font-bold text-lg">Menu</h3>
+                      <p className={`text-xs ${isDarkMode ? "text-neutral-500" : "text-gray-400"}`}>Navegação Rápida</p>
                    </div>
                 </div>
 
-                {/* Links */}
+                {/* Links do Menu Mobile */}
                 <nav className="flex flex-col gap-4 text-lg overflow-y-auto">
-                  {[
-                    { label: "Home", href: "#home" },
-                    { label: "Empresas", href: "#companies" },
-                    { label: "Negócios", href: "#business" },
-                    { label: "Galeria", href: "#gallery" },
-                    { label: "Contato", href: "#contact" },
-                  ].map((item, i) => (
-                    <motion.a
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: i * 0.1 }}
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setOpen(false)}
-                      className="text-neutral-300 hover:text-white hover:pl-2 transition-all duration-300 flex items-center gap-3"
+                  {[ 
+                    { label: "Home", href: "#home" }, 
+                    { label: "Empresas", href: "#companies" }, 
+                    { label: "Negócios", href: "#business" }, 
+                    { label: "Galeria", href: "#gallery" }, 
+                    { label: "Contato", href: "#contact" }, 
+                  ].map((item) => (
+                    <motion.a 
+                      key={item.href} 
+                      href={item.href} 
+                      onClick={() => setOpen(false)} 
+                      className={`transition-all duration-300 flex items-center gap-3 ${
+                        isDarkMode 
+                          ? "text-neutral-300 hover:text-white" 
+                          : "text-gray-600 hover:text-black"
+                      }`}
                     >
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-600/50"></span>
+                      {/* Bolinha usando a cor primária dinâmica */}
+                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--site-primary)]"></span>
                       {item.label}
                     </motion.a>
                   ))}
-
-                  {/* === BOTÃO PAINEL (MOBILE) - SÓ APARECE SE LOGADO === */}
-                  {isLoggedIn && (
-                    <motion.button
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.6 }}
-                      onClick={() => {
-                        setOpen(false); // Fecha o menu mobile
-                        openAdmin();    // Abre o modal admin
-                      }}
-                      className="mt-4 flex items-center gap-3 text-red-400 hover:text-red-300 font-bold bg-red-500/10 p-4 rounded-xl border border-red-500/20"
-                    >
-                      <Settings size={20} />
-                      PAINEL ADMINISTRATIVO
-                    </motion.button>
-                  )}
                 </nav>
 
-                {/* Footer do Drawer */}
-                <div className="mt-auto pt-6 border-t border-white/5 flex justify-between items-center text-xs text-neutral-500">
-                  <p>© 2026 Grupo Pool</p>
-                  <p>pool@poolengenharia.com</p>
-                </div>
               </div>
             </motion.aside>
           </>

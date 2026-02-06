@@ -11,6 +11,9 @@ import TechnicalPortfolio from "@/components/TechnicalPortfolio";
 import { PullToRefresh } from "@/components/ui/PullToRefresh";
 import { SecretModal } from "@/components/admin/SecretModal";
 
+// --- IMPORTAÇÃO DO NOVO PINCEL MÁGICO ---
+import { ThemeEditor } from "@/components/admin/ThemeEditor";
+
 // 1. IMPORTANTE: Usamos o GlobalProvider agora (que conecta com o Banco de Dados)
 import { GlobalProvider } from "@/context/GlobalContext";
 
@@ -35,6 +38,11 @@ export default function Home() {
           <TechnicalPortfolio />
           <Contact />
           <Footer />
+          
+          {/* --- O PINCEL MÁGICO FICA AQUI NO FINAL --- */}
+          {/* Ele flutua na tela, então não quebra o layout. Só aparece se o Admin estiver logado. */}
+          <ThemeEditor />
+
         </PullToRefresh>
       </main>
       
