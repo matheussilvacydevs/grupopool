@@ -10,7 +10,7 @@ const loadThreeJS = async () => {
   if (typeof window === 'undefined') return null;
   
   const THREE = await import('three');
-  const { OrbitControls } = await import('three/examples/jsm/controls/OrbitControls');
+  const { OrbitControls } = await import('three-stdlib').then(m => ({ OrbitControls: m.OrbitControls }));
   
   return { THREE, OrbitControls };
 };

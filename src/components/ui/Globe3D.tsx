@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 export function Globe3D() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const pointerInteracting = useRef(null);
+  const pointerInteracting = useRef<number | null>(null);
   const pointerInteractionMovement = useRef(0);
   const phiRef = useRef(0); // Controle de rotação
   const [isExpanded, setIsExpanded] = useState(false);
