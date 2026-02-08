@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useGlobal } from "@/context/GlobalContext";
+import { useGlobal } from "@/context/GlobalContext"; // Ajuste o import se necessário
 import { X, Upload, Lock, Image as ImageIcon, Check, Loader2, Video, Type, Grid } from "lucide-react";
 
 const SECTIONS = [
@@ -25,7 +25,10 @@ export function SecretModal() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [extraInfo, setExtraInfo] = useState("");
+  
+  // SEPARANDO: imageFile é o preview (string), rawFile é o arquivo real para upload
   const [imageFile, setImageFile] = useState<string | null>(null);
+  const [rawFile, setRawFile] = useState<File | null>(null);
 
   // Mudar aba quando o contexto mandar
   useEffect(() => {
@@ -42,14 +45,33 @@ export function SecretModal() {
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 3 * 1024 * 1024) {
-        alert("Imagem muito grande (Max 3MB)");
+      if (file.size > 5 * 1024 * 1024) { // Aumentei para 5MB
+        alert("Imagem muito grande (Max 5MB)");
         return;
       }
+      setRawFile(file); // Guarda o arquivo bruto para o Cloudinary
+
+      // Gera preview local
       const reader = new FileReader();
       reader.onloadend = () => setImageFile(reader.result as string);
       reader.readAsDataURL(file);
     }
+  };
+
+  const uploadToCloudinary = async (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("upload_preset", "grupopool"); // Seu preset configurado
+    
+    // Seu Cloud Name: dje2eup3k
+    const res = await fetch("https://api.cloudinary.com/v1_1/dje2eup3k/image/upload", {
+      method: "POST",
+      body: formData,
+    });
+
+    if (!res.ok) throw new Error("Erro no upload da imagem");
+    const data = await res.json();
+    return data.secure_url; // Retorna o link https://...
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -58,28 +80,32 @@ export function SecretModal() {
     setIsSubmitting(true);
 
     try {
+      let finalImageUrl = imageFile;
+
+      // Se tiver um arquivo novo selecionado, faz o upload AGORA
+      if (rawFile) {
+        finalImageUrl = await uploadToCloudinary(rawFile);
+      }
+
       const payload: any = { section: activeTab, title: title };
 
       switch (activeTab) {
         case "gallery":
-          if (!imageFile) throw new Error("Foto obrigatória");
+          if (!finalImageUrl) throw new Error("Foto obrigatória");
           payload.category = description || "Geral";
-          payload.src = imageFile;
+          payload.src = finalImageUrl; // Salva o LINK do Cloudinary
           break;
         case "companies":
           payload.description = description;
-          payload.src = imageFile || "";
+          payload.src = finalImageUrl || "";
           break;
         case "hero":
           payload.description = description;
-          payload.src = extraInfo || imageFile; 
+          payload.src = extraInfo || finalImageUrl; 
           break;
         case "technical":
           payload.description = description;
           payload.iconName = extraInfo;
-          payload.category = extraInfo; // Tópicos
-          payload.title = title;
-          payload.description = description;
           payload.category = extraInfo; 
           break;
         default: // services, business, social_proof
@@ -88,11 +114,19 @@ export function SecretModal() {
       }
 
       await addItem(payload);
-      setTitle(""); setDescription(""); setExtraInfo(""); setImageFile(null);
-      alert("Salvo!");
+      
+      // Limpar form
+      setTitle(""); 
+      setDescription(""); 
+      setExtraInfo(""); 
+      setImageFile(null);
+      setRawFile(null);
+      
+      alert("Salvo com sucesso!");
       closeAdmin();
     } catch (error: any) {
-      alert(error.message);
+      console.error(error);
+      alert("Erro ao salvar: " + error.message);
     } finally {
       setIsSubmitting(false);
     }
@@ -102,7 +136,7 @@ export function SecretModal() {
     switch (activeTab) {
       case "gallery": return <><ImageUploadField imageFile={imageFile} onChange={handleImageUpload} label="Foto" /><Input label="Título" value={title} onChange={setTitle} /><Input label="Categoria" value={description} onChange={setDescription} /></>;
       case "companies": return <><ImageUploadField imageFile={imageFile} onChange={handleImageUpload} label="Logo" /><Input label="Nome" value={title} onChange={setTitle} /><Input label="Descrição" value={description} onChange={setDescription} /></>;
-      case "hero": return <><Input label="Título" value={title} onChange={setTitle} /><Input label="Subtítulo" value={description} onChange={setDescription} /><Input label="Link Vídeo" value={extraInfo} onChange={setExtraInfo} /><ImageUploadField imageFile={imageFile} onChange={handleImageUpload} label="Ou Imagem" /></>;
+      case "hero": return <><Input label="Título" value={title} onChange={setTitle} /><Input label="Subtítulo" value={description} onChange={setDescription} /><Input label="Link Vídeo (ou upload imagem abaixo)" value={extraInfo} onChange={setExtraInfo} /><ImageUploadField imageFile={imageFile} onChange={handleImageUpload} label="Ou Imagem de Fundo" /></>;
       case "technical": return <><Input label="Título" value={title} onChange={setTitle} /><Input label="Descrição" value={description} onChange={setDescription} /><Input label="Tópicos (separe por vírgula)" value={extraInfo} onChange={setExtraInfo} /></>;
       default: return <><Input label="Título" value={title} onChange={setTitle} /><Input label="Descrição" value={description} onChange={setDescription} isTextArea /><Input label="Ícone (Inglês)" value={extraInfo} onChange={setExtraInfo} /></>;
     }
@@ -136,7 +170,8 @@ export function SecretModal() {
                   <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                     {renderInputs()}
                     <button disabled={isSubmitting} className="mt-4 w-full bg-green-600 hover:bg-green-500 text-white font-bold py-4 rounded-xl flex justify-center gap-2">
-                      {isSubmitting ? <Loader2 className="animate-spin" /> : <Check />} Salvar
+                      {isSubmitting ? <Loader2 className="animate-spin" /> : <Check />} 
+                      {isSubmitting ? "Enviando Imagem..." : "Salvar"}
                     </button>
                   </form>
                 </div>
