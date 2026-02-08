@@ -5,17 +5,17 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
 model SiteItem {
   id          String   @id @default(uuid())
-  section     String   // "gallery", "services", "companies"
+  section     String   
   title       String
-  description String?  // Opcional (para serviços)
-  category    String?  // Opcional (para galeria)
-  src         String?  // Para imagem (Base64 ou URL)
-  iconName    String?  // Para serviços (nome do ícone)
+  description String?  
+  category    String?  
+  src         String?  
+  iconName    String?  
   createdAt   DateTime @default(now())
 }
