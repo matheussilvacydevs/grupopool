@@ -1,16 +1,14 @@
 "use server";
 
 import { PrismaClient } from "@prisma/client";
+import { revalidatePath } from "next/cache"; // Importante para atualizar a tela
 
-// Definição do tipo para o Prisma Global
 const globalForPrisma = global as unknown as { prisma: PrismaClient };
 
-// AQUI ESTAVA O ERRO: Removi o "export" desta linha
 const prisma = globalForPrisma.prisma || new PrismaClient();
 
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
 
-// --- TIPOS ---
 interface CreateItemData {
   section: string;
   title: string;
@@ -20,26 +18,26 @@ interface CreateItemData {
   iconName?: string;
 }
 
-// --- FUNÇÕES (Estas SIM devem ter export) ---
-
-// 1. Buscar itens (GET)
+// 1. Buscar itens
 export async function getItems() {
   try {
     const items = await prisma.siteItem.findMany({
       orderBy: { createdAt: "desc" },
     });
-    // Converte datas para string se necessário, ou retorna direto
-    return items;
+    
+    // TRUQUE DE MESTRE: Converte tudo para JSON simples antes de enviar
+    // Isso evita o erro de "Date object" que está quebrando seu site
+    return JSON.parse(JSON.stringify(items));
   } catch (error) {
     console.error("Erro ao buscar itens:", error);
     return []; 
   }
 }
 
-// 2. Criar item (POST)
+// 2. Criar item
 export async function createItem(data: CreateItemData) {
   try {
-    const newItem = await prisma.siteItem.create({
+    await prisma.siteItem.create({
       data: {
         section: data.section,
         title: data.title,
@@ -49,20 +47,28 @@ export async function createItem(data: CreateItemData) {
         iconName: data.iconName || null,
       },
     });
-    return { success: true, item: newItem };
+
+    // Avisa o Next.js que a página mudou e precisa recarregar
+    revalidatePath("/");
+    
+    // NÃO retornamos o item aqui para evitar o erro de serialização
+    return { success: true }; 
+
   } catch (error) {
     console.error("Erro ao criar item:", error);
-    // Não lançamos erro para não quebrar a UI, retornamos um objeto de erro
     return { success: false, error: "Falha ao salvar no banco" };
   }
 }
 
-// 3. Deletar item (DELETE)
+// 3. Deletar item
 export async function deleteItem(id: string) {
   try {
     await prisma.siteItem.delete({
       where: { id },
     });
+    
+    revalidatePath("/");
+    
     return { success: true };
   } catch (error) {
     console.error("Erro ao deletar item:", error);
