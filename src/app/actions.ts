@@ -1,16 +1,16 @@
-// src/app/actions.ts
 "use server";
 
 import { PrismaClient } from "@prisma/client";
 
-// Evita criar múltiplas conexões com o banco no hot-reload
+// Definição do tipo para o Prisma Global
 const globalForPrisma = global as unknown as { prisma: PrismaClient };
 
-export const prisma = globalForPrisma.prisma || new PrismaClient();
+// AQUI ESTAVA O ERRO: Removi o "export" desta linha
+const prisma = globalForPrisma.prisma || new PrismaClient();
 
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
 
-// Definição do tipo para garantir segurança
+// --- TIPOS ---
 interface CreateItemData {
   section: string;
   title: string;
@@ -20,16 +20,18 @@ interface CreateItemData {
   iconName?: string;
 }
 
+// --- FUNÇÕES (Estas SIM devem ter export) ---
+
 // 1. Buscar itens (GET)
 export async function getItems() {
   try {
     const items = await prisma.siteItem.findMany({
-      orderBy: { createdAt: "desc" }, // Ordena pelos mais novos
+      orderBy: { createdAt: "desc" },
     });
+    // Converte datas para string se necessário, ou retorna direto
     return items;
   } catch (error) {
     console.error("Erro ao buscar itens:", error);
-    // Retorna array vazio para não quebrar a tela com erro 500
     return []; 
   }
 }
@@ -43,13 +45,14 @@ export async function createItem(data: CreateItemData) {
         title: data.title,
         description: data.description || null,
         category: data.category || null,
-        src: data.src || null, // AQUI: Só aceita URL, não salva arquivo
+        src: data.src || null,
         iconName: data.iconName || null,
       },
     });
     return { success: true, item: newItem };
   } catch (error) {
     console.error("Erro ao criar item:", error);
+    // Não lançamos erro para não quebrar a UI, retornamos um objeto de erro
     return { success: false, error: "Falha ao salvar no banco" };
   }
 }
